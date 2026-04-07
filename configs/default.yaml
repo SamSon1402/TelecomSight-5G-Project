@@ -1,0 +1,86 @@
+# TelecomSight-5G Configuration
+# ==============================
+
+# Detection
+model: "yolov8n.pt"
+conf_thresh: 0.40
+iou_thresh: 0.45
+input_size: 640
+
+# Defect classes
+defect_classes:
+  0: "Corrosion"
+  1: "Crack"
+  2: "Loose Component"
+  3: "Missing Part"
+  4: "Cable Damage"
+
+# Severity mapping
+severity_map:
+  Corrosion: "warning"
+  Crack: "critical"
+  Loose Component: "minor"
+  Missing Part: "critical"
+  Cable Damage: "warning"
+
+# Orbit planning
+orbit_total_degrees: 360
+orbit_step_degrees: 2
+orbit_radius_meters: 8.0
+orbit_altitude_meters: 30.0
+
+# Tower zones (12 zones)
+zones:
+  - name: "Top Antenna"
+    y_range: [0.0, 0.08]
+  - name: "Upper Mast"
+    y_range: [0.08, 0.20]
+  - name: "Mid Section"
+    y_range: [0.20, 0.35]
+  - name: "Lower Mast"
+    y_range: [0.35, 0.50]
+  - name: "Cable Tray"
+    y_range: [0.50, 0.58]
+  - name: "Junction Box"
+    y_range: [0.58, 0.65]
+  - name: "Base Plate"
+    y_range: [0.65, 0.72]
+  - name: "Guy Wire A"
+    y_range: [0.72, 0.78]
+  - name: "Guy Wire B"
+    y_range: [0.78, 0.84]
+  - name: "Power Unit"
+    y_range: [0.84, 0.90]
+  - name: "Shelter"
+    y_range: [0.90, 0.95]
+  - name: "Ground Ring"
+    y_range: [0.95, 1.0]
+
+# Visualization
+show_zones: true
+show_hud: true
+show_defect_overlay: true
+bbox_thickness: 2
+font_scale: 0.55
+
+# Colors (BGR)
+colors:
+  Corrosion: [11, 158, 245]       # Yellow-orange
+  Crack: [68, 68, 239]            # Red
+  Loose Component: [180, 63, 244] # Pink
+  Missing Part: [68, 68, 239]     # Red
+  Cable Damage: [11, 158, 245]    # Yellow-orange
+  OK: [94, 197, 34]               # Green
+
+# Infrared
+ir_colormap: "jet"
+ir_temp_range: [15.0, 55.0]
+ir_hotspot_thresh: 40.0
+
+# Export
+export_csv: false
+export_json: false
+export_report: false
+
+# Device
+device: "auto"

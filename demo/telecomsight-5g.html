@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TelecomSight-5G — Automated Tower Inspection | Sky-Drones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-glow: rgba(59,130,246,0.4);
+            --secondary: #10b981;
+            --accent: #f43f5e;
+            --warning: #f59e0b;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg-dark: #020617;
+            --bg-card: #0a1628;
+            --bg-elevated: #132040;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #1c3054;
+            --tower-gradient: linear-gradient(135deg, #3b82f6 0%, #10b981 50%, #f43f5e 100%);
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Sora',sans-serif;background:var(--bg-dark);color:var(--text-primary);min-height:100vh;background-image:radial-gradient(ellipse at 30% 90%,rgba(59,130,246,0.1) 0%,transparent 50%),radial-gradient(ellipse at 70% 10%,rgba(16,185,129,0.06) 0%,transparent 50%);}
+        .header{background:linear-gradient(180deg,rgba(59,130,246,0.05) 0%,transparent 100%);border-bottom:1px solid var(--border);padding:0.75rem 2rem;position:sticky;top:0;z-index:100;backdrop-filter:blur(20px)}
+        .header-content{max-width:1800px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+        .logo{display:flex;align-items:center;gap:0.75rem}
+        .logo-icon{width:46px;height:46px;background:var(--tower-gradient);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;position:relative}
+        .logo-icon::after{content:'';position:absolute;inset:-2px;background:var(--tower-gradient);border-radius:14px;z-index:-1;opacity:0.5;filter:blur(8px)}
+        .logo-text{font-size:1.5rem;font-weight:800;background:var(--tower-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .logo-subtitle{font-size:0.6rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:3px;font-weight:500}
+        .header-badges{display:flex;gap:0.4rem}
+        .badge{background:var(--bg-card);border:1px solid var(--border);padding:0.35rem 0.7rem;border-radius:6px;font-size:0.65rem;color:var(--text-secondary);font-family:'Fira Code',monospace}
+        .badge.live{background:rgba(59,130,246,0.15);border-color:var(--primary);color:var(--primary)}
+        .badge.live::before{content:'';display:inline-block;width:6px;height:6px;background:var(--primary);border-radius:50%;margin-right:5px;animation:livePulse 1.5s ease-in-out infinite}
+        @keyframes livePulse{0%,100%{opacity:1}50%{opacity:.5}}
+        .main{max-width:1800px;margin:0 auto;padding:1.5rem 2rem}
+        .hero{text-align:center;margin-bottom:1.5rem}
+        .hero h1{font-size:2.2rem;font-weight:800;margin-bottom:0.4rem;background:var(--tower-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .hero p{color:var(--text-secondary);font-size:0.95rem}
+        .workspace{display:grid;grid-template-columns:1fr 400px;gap:1.25rem}
+        @media(max-width:1300px){.workspace{grid-template-columns:1fr}}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+        .card-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(19,32,64,0.6) 0%,transparent 100%)}
+        .card-title{font-size:0.9rem;font-weight:700;display:flex;align-items:center;gap:0.5rem}
+        .card-body{padding:1.25rem}
+        .video-container{position:relative;background:var(--bg-dark);border-radius:12px;overflow:hidden;aspect-ratio:16/9;margin-bottom:1rem}
+        .video-feed{width:100%;height:100%;object-fit:cover;filter:brightness(0.8) contrast(1.1)}
+        .video-overlay{position:absolute;inset:0;pointer-events:none}
+        .hud-top{position:absolute;top:0;left:0;right:0;padding:0.75rem 1rem;display:flex;justify-content:space-between;background:linear-gradient(rgba(0,0,0,0.7),transparent);pointer-events:none}
+        .hud-item{font-family:'Fira Code',monospace;font-size:0.65rem;color:rgba(255,255,255,0.7)}
+        .hud-item span{color:var(--primary);font-weight:600}
+        .stats-bar{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.9));padding:2rem 1rem 1rem;display:flex;justify-content:space-between}
+        .stat-item{text-align:center}
+        .stat-value{font-size:1.1rem;font-weight:700;font-family:'Fira Code',monospace}
+        .stat-label{font-size:0.6rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
+
+        /* Defect boxes */
+        .defect-box{position:absolute;border:2px solid;border-radius:4px;transition:all 0.2s}
+        .defect-box .defect-label{position:absolute;top:-22px;left:0;padding:2px 8px;border-radius:3px;font-size:0.6rem;font-weight:600;font-family:'Fira Code',monospace;white-space:nowrap;color:#fff}
+        .defect-box.corrosion{border-color:var(--warning);background:rgba(245,158,11,0.15);box-shadow:0 0 15px rgba(245,158,11,0.3)}
+        .defect-box.corrosion .defect-label{background:var(--warning);color:#000}
+        .defect-box.crack{border-color:var(--danger);background:rgba(239,68,68,0.15);box-shadow:0 0 18px rgba(239,68,68,0.4)}
+        .defect-box.crack .defect-label{background:var(--danger)}
+        .defect-box.loose{border-color:var(--accent);background:rgba(244,63,94,0.12);box-shadow:0 0 15px rgba(244,63,94,0.3)}
+        .defect-box.loose .defect-label{background:var(--accent)}
+        .defect-box.ok{border-color:var(--success);background:rgba(34,197,94,0.1)}
+        .defect-box.ok .defect-label{background:var(--success)}
+
+        .controls{display:flex;gap:0.5rem;margin-bottom:1rem}
+        .control-btn{flex:1;padding:0.75rem;background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-family:'Sora';font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;justify-content:center;gap:0.5rem}
+        .control-btn:hover{border-color:var(--primary);background:rgba(59,130,246,0.1)}
+        .control-btn.active{border-color:var(--primary);background:rgba(59,130,246,0.2);color:var(--primary)}
+        .control-btn.danger:hover{border-color:var(--danger);background:rgba(239,68,68,0.1)}
+
+        /* Inspection progress */
+        .inspect-progress{background:var(--bg-elevated);border-radius:12px;padding:1rem}
+        .inspect-title{font-size:0.8rem;font-weight:600;margin-bottom:0.75rem;display:flex;justify-content:space-between}
+        .zone-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+        .zone-cell{aspect-ratio:1;border-radius:8px;background:var(--bg-dark);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:0.6rem;font-family:'Fira Code',monospace;color:var(--text-muted);transition:all 0.3s;cursor:pointer;gap:2px}
+        .zone-cell .zone-icon{font-size:1rem}
+        .zone-cell.scanned{border-color:var(--success);background:rgba(34,197,94,0.1);color:var(--success)}
+        .zone-cell.issue{border-color:var(--danger);background:rgba(239,68,68,0.1);color:var(--danger)}
+        .zone-cell.scanning{border-color:var(--primary);background:rgba(59,130,246,0.15);color:var(--primary);animation:zonePulse 1s infinite}
+        @keyframes zonePulse{50%{background:rgba(59,130,246,0.25)}}
+
+        .sidebar{display:flex;flex-direction:column;gap:1rem}
+        .model-info{background:var(--bg-elevated);border-radius:12px;padding:1rem}
+        .model-header{display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem}
+        .model-icon{width:48px;height:48px;background:var(--tower-gradient);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+        .model-name{font-size:1rem;font-weight:700}
+        .model-version{font-size:0.7rem;color:var(--text-muted);font-family:'Fira Code',monospace}
+        .model-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:0.5rem}
+        .model-stat{background:var(--bg-dark);border-radius:8px;padding:0.75rem;text-align:center}
+        .model-stat-value{font-size:1.2rem;font-weight:700;font-family:'Fira Code',monospace;color:var(--primary)}
+        .model-stat-label{font-size:0.6rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+
+        /* Severity gauge */
+        .severity-section{background:var(--bg-elevated);border-radius:12px;padding:1rem}
+        .severity-bars{display:flex;flex-direction:column;gap:0.6rem}
+        .sev-row{display:flex;align-items:center;gap:0.6rem}
+        .sev-label{font-size:0.7rem;font-weight:600;width:70px}
+        .sev-bar-bg{flex:1;height:10px;background:var(--bg-dark);border-radius:5px;overflow:hidden}
+        .sev-bar{height:100%;border-radius:5px;transition:width 0.5s}
+        .sev-count{font-size:0.7rem;font-family:'Fira Code',monospace;color:var(--text-muted);width:24px;text-align:right}
+
+        .defect-log{max-height:260px;overflow-y:auto}
+        .log-item{display:flex;gap:0.75rem;padding:0.7rem;background:var(--bg-elevated);border-radius:10px;margin-bottom:0.4rem;border-left:3px solid var(--warning);animation:slideIn 0.3s ease}
+        .log-item.crack{border-left-color:var(--danger)}
+        .log-item.loose{border-left-color:var(--accent)}
+        .log-item.ok{border-left-color:var(--success)}
+        @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+        .log-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.95rem;background:rgba(245,158,11,0.2)}
+        .log-item.crack .log-icon{background:rgba(239,68,68,0.2)}
+        .log-item.loose .log-icon{background:rgba(244,63,94,0.2)}
+        .log-item.ok .log-icon{background:rgba(34,197,94,0.2)}
+        .log-content{flex:1}
+        .log-title{font-size:0.78rem;font-weight:600;margin-bottom:0.1rem}
+        .log-meta{font-size:0.62rem;color:var(--text-muted);font-family:'Fira Code',monospace}
+        .log-confidence{font-size:0.72rem;font-weight:600;font-family:'Fira Code',monospace}
+
+        .processing-overlay{position:fixed;inset:0;background:rgba(2,6,23,0.97);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:1000}
+        .processing-overlay.active{display:flex}
+        .tower-anim{width:60px;height:100px;border:3px solid var(--primary);border-radius:4px;position:relative;margin-bottom:2rem;display:flex;flex-direction:column;justify-content:space-between;padding:6px}
+        .tower-anim .band{height:3px;background:var(--primary);border-radius:2px;animation:bandScan 1.5s ease-in-out infinite}
+        .tower-anim .band:nth-child(2){animation-delay:0.3s;background:var(--secondary)}
+        .tower-anim .band:nth-child(3){animation-delay:0.6s;background:var(--accent)}
+        @keyframes bandScan{0%,100%{opacity:0.3;transform:scaleX(0.5)}50%{opacity:1;transform:scaleX(1)}}
+        .processing-text{font-size:1.1rem;font-weight:700;margin-bottom:0.5rem}
+        .processing-stage{font-size:0.85rem;color:var(--text-muted);margin-bottom:1.5rem;font-family:'Fira Code',monospace}
+        .processing-progress{width:280px;height:5px;background:var(--bg-elevated);border-radius:3px;overflow:hidden}
+        .processing-bar{height:100%;background:var(--tower-gradient);width:0%;transition:width 0.3s}
+
+        .toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:0.85rem 1.25rem;display:flex;align-items:center;gap:0.6rem;box-shadow:0 15px 50px rgba(0,0,0,0.6);transform:translateY(100px);opacity:0;transition:all 0.4s cubic-bezier(0.4,0,0.2,1);z-index:1000}
+        .toast.show{transform:translateY(0);opacity:1}
+        .toast-icon{font-size:1.3rem}
+        .toast-title{font-size:0.85rem;font-weight:600}
+        .toast-message{font-size:0.7rem;color:var(--text-muted)}
+
+        ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg-dark)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">📡</div>
+                <div><div class="logo-text">TelecomSight-5G</div><div class="logo-subtitle">Sky-Drones Tower Inspection</div></div>
+            </div>
+            <div class="header-badges">
+                <span class="badge live">● Inspecting</span>
+                <span class="badge">ResNet-50 + FPN</span>
+                <span class="badge">Defect Segmentation</span>
+                <span class="badge">Sub-mm Precision</span>
+            </div>
+        </div>
+    </header>
+    <main class="main">
+        <div class="hero">
+            <h1>📡 Automated Telecom Tower Inspection</h1>
+            <p>Detect corrosion, cracks & loose components on 5G infrastructure — fully autonomous drone orbit scan</p>
+        </div>
+        <div class="workspace">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">🔭 Inspection Camera</h3>
+                    <span style="font-size:0.7rem;color:var(--text-muted);font-family:'Fira Code'">4K IR+RGB • Zoom 30x</span>
+                </div>
+                <div class="card-body">
+                    <div class="video-container">
+                        <img class="video-feed" src="https://images.unsplash.com/photo-1590488803673-658d6036f968?w=1200" alt="Tower Feed">
+                        <div class="hud-top">
+                            <div class="hud-item">ORBIT: <span id="hudOrbit">0°/360°</span></div>
+                            <div class="hud-item">DIST: <span id="hudDist">8.2m</span></div>
+                            <div class="hud-item">ZOOM: <span>12x</span></div>
+                            <div class="hud-item">MODE: <span id="hudMode">RGB</span></div>
+                        </div>
+                        <div class="video-overlay" id="videoOverlay"></div>
+                        <div class="stats-bar">
+                            <div class="stat-item"><div class="stat-value" style="color:var(--primary)" id="fpsValue">0</div><div class="stat-label">FPS</div></div>
+                            <div class="stat-item"><div class="stat-value" style="color:var(--warning)" id="defectsValue">0</div><div class="stat-label">Defects</div></div>
+                            <div class="stat-item"><div class="stat-value" style="color:var(--danger)" id="criticalValue">0</div><div class="stat-label">Critical</div></div>
+                            <div class="stat-item"><div class="stat-value" style="color:var(--secondary)" id="coverageValue">0%</div><div class="stat-label">Coverage</div></div>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <button class="control-btn" id="startBtn" onclick="toggleInspection()"><span id="startIcon">▶️</span><span id="startText">Start Inspection</span></button>
+                        <button class="control-btn" onclick="resetInspection()">🔄 Reset</button>
+                        <button class="control-btn" onclick="toggleMode()">🌡️ Toggle IR</button>
+                        <button class="control-btn danger" onclick="injectDefect()">⚠️ Inject Defect</button>
+                    </div>
+                    <div class="inspect-progress">
+                        <div class="inspect-title"><span>🏗️ Tower Zone Map</span><span style="font-size:0.65rem;color:var(--text-muted);font-family:'Fira Code'" id="zoneProgress">0/12 scanned</span></div>
+                        <div class="zone-grid" id="zoneGrid"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">🧠 Detection Model</h3></div>
+                    <div class="card-body">
+                        <div class="model-info">
+                            <div class="model-header">
+                                <div class="model-icon">📡</div>
+                                <div><div class="model-name">TelecomSight-5G</div><div class="model-version">ResNet-50 + FPN • TensorRT</div></div>
+                            </div>
+                            <div class="model-stats">
+                                <div class="model-stat"><div class="model-stat-value" id="inferenceTime">—</div><div class="model-stat-label">Inference (ms)</div></div>
+                                <div class="model-stat"><div class="model-stat-value">96.1%</div><div class="model-stat-label">F1 Score</div></div>
+                                <div class="model-stat"><div class="model-stat-value">0.3mm</div><div class="model-stat-label">Min Defect</div></div>
+                                <div class="model-stat"><div class="model-stat-value">23.5M</div><div class="model-stat-label">Parameters</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">🔴 Severity Breakdown</h3></div>
+                    <div class="card-body">
+                        <div class="severity-section">
+                            <div class="severity-bars">
+                                <div class="sev-row"><span class="sev-label" style="color:var(--danger)">Critical</span><div class="sev-bar-bg"><div class="sev-bar" id="sevCritical" style="width:0%;background:var(--danger)"></div></div><span class="sev-count" id="cntCritical">0</span></div>
+                                <div class="sev-row"><span class="sev-label" style="color:var(--warning)">Warning</span><div class="sev-bar-bg"><div class="sev-bar" id="sevWarning" style="width:0%;background:var(--warning)"></div></div><span class="sev-count" id="cntWarning">0</span></div>
+                                <div class="sev-row"><span class="sev-label" style="color:var(--primary)">Minor</span><div class="sev-bar-bg"><div class="sev-bar" id="sevMinor" style="width:0%;background:var(--primary)"></div></div><span class="sev-count" id="cntMinor">0</span></div>
+                                <div class="sev-row"><span class="sev-label" style="color:var(--success)">OK</span><div class="sev-bar-bg"><div class="sev-bar" id="sevOk" style="width:0%;background:var(--success)"></div></div><span class="sev-count" id="cntOk">0</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">📋 Defect Log</h3><span style="font-size:0.65rem;color:var(--text-muted)" id="logCount">0 findings</span></div>
+                    <div class="card-body">
+                        <div class="defect-log" id="defectLog"><div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:1.5rem;">Start inspection to see findings</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="tower-anim"><div class="band"></div><div class="band"></div><div class="band"></div><div class="band"></div><div class="band"></div></div>
+        <div class="processing-text">Initializing TelecomSight-5G...</div>
+        <div class="processing-stage" id="processingStage">Loading defect classifier...</div>
+        <div class="processing-progress"><div class="processing-bar" id="processingBar"></div></div>
+    </div>
+    <div class="toast" id="toast"><span class="toast-icon">✅</span><div><div class="toast-title" id="toastTitle"></div><div class="toast-message" id="toastMessage"></div></div></div>
+
+    <script>
+        let isInspecting=false, inspectInterval=null, orbitAngle=0, zonesScanned=0;
+        let defectCount=0, criticalCount=0, logEntries=[];
+        let sevCounts={critical:0,warning:0,minor:0,ok:0};
+        let isIR=false;
+        const zoneNames=['Top Antenna','Upper Mast','Mid Section','Lower Mast','Cable Tray','Junction Box','Base Plate','Guy Wire A','Guy Wire B','Power Unit','Shelter','Ground Ring'];
+        const defectTypes=[
+            {cls:'corrosion',icon:'🟠',label:'Corrosion',sev:'warning'},
+            {cls:'crack',icon:'🔴',label:'Structural Crack',sev:'critical'},
+            {cls:'loose',icon:'🟡',label:'Loose Bolt',sev:'minor'},
+            {cls:'ok',icon:'🟢',label:'Component OK',sev:'ok'},
+        ];
+
+        function initZones(){
+            const g=document.getElementById('zoneGrid');
+            g.innerHTML='';
+            zoneNames.forEach((n,i)=>{
+                const c=document.createElement('div');
+                c.className='zone-cell';c.id='zone'+i;
+                c.innerHTML=`<span class="zone-icon">⬜</span><span>${n.split(' ').pop()}</span>`;
+                g.appendChild(c);
+            });
+        }
+        initZones();
+
+        function toggleInspection(){if(!isInspecting)startInspection();else stopInspection();}
+
+        function startInspection(){
+            const o=document.getElementById('processingOverlay'),b=document.getElementById('processingBar'),s=document.getElementById('processingStage');
+            o.classList.add('active');
+            const stages=['Loading defect classifier...','Calibrating IR sensor...','Planning orbit path...','Connecting to fleet cloud...','Starting scan...'];
+            let p=0,si=0;
+            const iv=setInterval(()=>{
+                p+=Math.random()*20+10;if(p>100)p=100;b.style.width=p+'%';
+                const ns=Math.floor((p/100)*stages.length);if(ns!==si&&ns<stages.length){si=ns;s.textContent=stages[si];}
+                if(p>=100){clearInterval(iv);setTimeout(()=>{o.classList.remove('active');beginInspection();},300);}
+            },80);
+        }
+
+        function beginInspection(){
+            isInspecting=true;
+            document.getElementById('startIcon').textContent='⏸️';
+            document.getElementById('startText').textContent='Pause';
+            document.getElementById('startBtn').classList.add('active');
+            setInterval(()=>{document.getElementById('fpsValue').textContent=Math.floor(20+Math.random()*8);},1000);
+            inspectInterval=setInterval(()=>{
+                orbitAngle+=2;if(orbitAngle>360)orbitAngle=360;
+                document.getElementById('hudOrbit').textContent=Math.floor(orbitAngle)+'°/360°';
+                document.getElementById('hudDist').textContent=(6+Math.random()*4).toFixed(1)+'m';
+                const coverage=Math.min(Math.floor((orbitAngle/360)*100),100);
+                document.getElementById('coverageValue').textContent=coverage+'%';
+                document.getElementById('inferenceTime').textContent=Math.floor(25+Math.random()*20);
+                // Scan zones
+                const zoneIdx=Math.floor((orbitAngle/360)*12);
+                if(zoneIdx<12&&zoneIdx>=zonesScanned){scanZone(zoneIdx);zonesScanned=zoneIdx+1;document.getElementById('zoneProgress').textContent=zonesScanned+'/12 scanned';}
+                if(Math.random()>0.6)addDefect();
+                if(orbitAngle>=360){stopInspection();showToast('✅ Inspection Complete','Full 360° orbit scan finished');}
+            },200);
+            showToast('Inspection Started','Autonomous orbit scan initiated');
+        }
+
+        function scanZone(i){
+            const cell=document.getElementById('zone'+i);
+            cell.classList.add('scanning');
+            setTimeout(()=>{
+                cell.classList.remove('scanning');
+                const hasIssue=Math.random()>0.6;
+                cell.classList.add(hasIssue?'issue':'scanned');
+                cell.querySelector('.zone-icon').textContent=hasIssue?'⚠️':'✅';
+            },800);
+        }
+
+        function stopInspection(){
+            isInspecting=false;
+            document.getElementById('startIcon').textContent='▶️';
+            document.getElementById('startText').textContent='Resume';
+            document.getElementById('startBtn').classList.remove('active');
+            if(inspectInterval)clearInterval(inspectInterval);
+        }
+
+        function addDefect(force){
+            const overlay=document.getElementById('videoOverlay');
+            const t=force||defectTypes[Math.floor(Math.random()*defectTypes.length)];
+            const conf=(80+Math.random()*19).toFixed(1);
+            const x=8+Math.random()*72,y=10+Math.random()*55;
+            const w=35+Math.random()*45,h=25+Math.random()*35;
+            const box=document.createElement('div');
+            box.className='defect-box '+t.cls;
+            box.style.cssText=`left:${x}%;top:${y}%;width:${w}px;height:${h}px`;
+            box.innerHTML=`<div class="defect-label">${t.label} ${conf}%</div>`;
+            overlay.appendChild(box);
+            setTimeout(()=>box.remove(),3000);
+
+            if(t.sev!=='ok'){defectCount++;document.getElementById('defectsValue').textContent=defectCount;}
+            if(t.sev==='critical'){criticalCount++;document.getElementById('criticalValue').textContent=criticalCount;}
+            sevCounts[t.sev]++;
+            updateSeverity();
+            addLogEntry(t,conf);
+        }
+
+        function updateSeverity(){
+            const max=Math.max(...Object.values(sevCounts),1);
+            ['critical','warning','minor','ok'].forEach(k=>{
+                document.getElementById('sev'+k.charAt(0).toUpperCase()+k.slice(1)).style.width=(sevCounts[k]/max*100)+'%';
+                document.getElementById('cnt'+k.charAt(0).toUpperCase()+k.slice(1)).textContent=sevCounts[k];
+            });
+        }
+
+        function addLogEntry(t,conf){
+            const log=document.getElementById('defectLog');
+            const zone=zoneNames[Math.min(zonesScanned,11)];
+            const entry=document.createElement('div');
+            entry.className='log-item '+t.cls;
+            entry.innerHTML=`<div class="log-icon">${t.icon}</div><div class="log-content"><div class="log-title">${t.label}</div><div class="log-meta">${zone} • ${Math.floor(orbitAngle)}°</div></div><div class="log-confidence" style="color:${t.sev==='ok'?'var(--success)':t.sev==='critical'?'var(--danger)':'var(--warning)'}">${conf}%</div>`;
+            if(log.firstChild&&log.firstChild.style)log.innerHTML='';
+            log.insertBefore(entry,log.firstChild);
+            logEntries.unshift(entry);
+            if(logEntries.length>25)logEntries.pop().remove();
+            document.getElementById('logCount').textContent=logEntries.length+' findings';
+        }
+
+        function resetInspection(){
+            stopInspection();defectCount=0;criticalCount=0;orbitAngle=0;zonesScanned=0;logEntries=[];
+            sevCounts={critical:0,warning:0,minor:0,ok:0};
+            document.getElementById('defectsValue').textContent='0';document.getElementById('criticalValue').textContent='0';
+            document.getElementById('coverageValue').textContent='0%';document.getElementById('fpsValue').textContent='0';
+            document.getElementById('hudOrbit').textContent='0°/360°';document.getElementById('inferenceTime').textContent='—';
+            document.getElementById('videoOverlay').innerHTML='';document.getElementById('zoneProgress').textContent='0/12 scanned';
+            document.getElementById('defectLog').innerHTML='<div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:1.5rem;">Start inspection to see findings</div>';
+            document.getElementById('logCount').textContent='0 findings';
+            initZones();updateSeverity();
+            showToast('Reset Complete','Inspection data cleared');
+        }
+
+        function toggleMode(){isIR=!isIR;document.getElementById('hudMode').textContent=isIR?'IR':'RGB';
+            document.querySelector('.video-feed').style.filter=isIR?'brightness(0.7) contrast(1.3) hue-rotate(180deg) saturate(2)':'brightness(0.8) contrast(1.1)';
+            showToast(isIR?'🌡️ IR Mode':'📷 RGB Mode','Camera switched to '+(isIR?'infrared':'visible light'));}
+
+        function injectDefect(){if(isInspecting)addDefect(defectTypes[1]);else showToast('⚠️','Start inspection first');}
+
+        function showToast(title,msg){const t=document.getElementById('toast');document.getElementById('toastTitle').textContent=title;document.getElementById('toastMessage').textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+    </script>
+</body>
+</html>
