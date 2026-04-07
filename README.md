@@ -126,5 +126,5 @@ And so, the tall tower was never lonely again. Every month, a friendly little dr
 ---
 
 <p align="center">
-  Built with ❤️ by <a href="https://github.com/SamSon1402">Sameer</a>
+  Built  by <a href="https://github.com/SamSon1402">Sameer</a>
 </p>
